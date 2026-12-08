@@ -4,7 +4,7 @@ Herramientas para que un agente de IA (Claude Code, Codex, Cursor…) controle l
 
 | Herramienta | Qué controla | Tipo |
 |---|---|---|
-| [obs-control](obs-control/) | OBS Studio en directo: grabar, escenas, audio, fuentes, lienzo | CLI (Python) |
+| [obs-control](obs-control/) | OBS Studio en directo (grabar, escenas, audio, fuentes, lienzo) y exportar/importar toda la configuración entre Linux, Windows y macOS | CLI (Python) |
 
 ## Instalar una herramienta
 

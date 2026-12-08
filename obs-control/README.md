@@ -65,6 +65,39 @@ obs-control colecciones
 
 Con un perfil y una colección por formato (por ejemplo vertical 1080x1920 y horizontal 1920x1080) cambias de uno a otro sin romper las escenas del otro.
 
+## Llevar tu OBS a otro equipo (exportar / importar)
+
+Exporta **todo** (perfiles, colecciones de escenas y los archivos que usan: imágenes, vídeos, páginas HTML con su CSS, carpetas de diapositivas, LUTs, scripts…) y lo montas en otro equipo **Linux, Windows o macOS** sin empezar de cero. No necesita OBS abierto.
+
+```bash
+# En el equipo de origen
+obs-control exportar mi-obs.zip            # o una carpeta: obs-control exportar mi-obs/
+obs-control exportar --coleccion "Directo" --perfil "Horizontal" directo.zip   # solo una parte
+
+# En el equipo nuevo (cierra OBS antes)
+obs-control importar mi-obs.zip --activar
+```
+
+Qué hace al importar:
+
+- Copia los archivos a `~/OBS-media/<paquete>` (cámbialo con `--media`) y apunta las fuentes ahí.
+- **Convierte las fuentes propias de cada sistema** y mantiene nombres, posiciones, filtros y volúmenes:
+
+  | | Linux | Windows | macOS |
+  |---|---|---|---|
+  | Cámara | V4L2 | DirectShow | AVFoundation |
+  | Pantalla / ventana | PipeWire | Captura de monitor / ventana | ScreenCaptureKit |
+  | Micrófono | PulseAudio | WASAPI | CoreAudio |
+  | Audio del escritorio | PulseAudio | WASAPI | ScreenCaptureKit |
+
+  Al abrir OBS solo tienes que elegir el dispositivo concreto (qué cámara, qué pantalla). `importar` te dice cuáles.
+- Las carpetas de grabación se adaptan a la carpeta de Vídeos del equipo nuevo.
+- Los codificadores por hardware que no existen allí (NVENC en Mac, VA-API en Windows…) pasan a x264.
+- Si ya hay un perfil o una colección con el mismo nombre, importa como «Nombre (2)». Con `--sobrescribir` los reemplaza y guarda una copia.
+- Se niega a importar con OBS abierto, porque OBS lo sobrescribiría al salir.
+
+🔐 Por defecto **no** se exportan la clave de emisión ni los tokens: se conserva el servicio (Twitch, YouTube…), pero vacío. Si quieres llevártelos, usa `--incluir-claves` y no compartas ese paquete.
+
 ## JSON para scripts y agentes
 
 Todos los comandos aceptan `--json` antes del subcomando:

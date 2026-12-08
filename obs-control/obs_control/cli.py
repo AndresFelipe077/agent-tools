@@ -11,7 +11,11 @@ from pathlib import Path
 
 import click
 
-CONFIG = Path.home() / ".config/obs-studio/plugin_config/obs-websocket/config.json"
+from . import portable
+
+
+def config_websocket() -> Path:
+    return portable.dir_config() / "plugin_config/obs-websocket/config.json"
 
 
 def conectar():
@@ -22,8 +26,8 @@ def conectar():
     logging.getLogger("obsws_python").setLevel(logging.CRITICAL + 1)
 
     cfg = {}
-    if CONFIG.exists():
-        cfg = json.loads(CONFIG.read_text())
+    if config_websocket().exists():
+        cfg = json.loads(config_websocket().read_text(encoding="utf-8"))
     host = os.environ.get("OBS_HOST", "localhost")
     port = int(os.environ.get("OBS_PORT", cfg.get("server_port", 4455)))
     password = os.environ.get("OBS_PASSWORD")
@@ -615,6 +619,80 @@ def lienzo_cmd(ctx, resolucion, fps):
     salida(ctx, {"ancho": v.base_width, "alto": v.base_height, "fps": fpsv},
            f"🖼 Lienzo {v.base_width}x{v.base_height} @ {fpsv} fps "
            f"(salida {v.output_width}x{v.output_height})")
+
+
+# ───────────────────────── exportar / importar configuración ─────────────────────────
+
+def _tam(b):
+    for u in ("B", "KB", "MB", "GB"):
+        if b < 1024:
+            return f"{b:.0f} {u}"
+        b /= 1024
+    return f"{b:.1f} TB"
+
+
+@cli.command()
+@click.argument("destino", required=False)
+@click.option("--zip", "comprimir", is_flag=True, help="Crear un .zip en vez de una carpeta")
+@click.option("--coleccion", "colecciones", multiple=True, help="Solo esta colección (repetible)")
+@click.option("--perfil", "perfiles", multiple=True, help="Solo este perfil (repetible)")
+@click.option("--incluir-claves", is_flag=True,
+              help="Incluir clave de emisión y tokens (¡no compartas el paquete!)")
+@click.option("--sin-media", is_flag=True, help="No copiar imágenes/vídeos (rutas tal cual)")
+@click.option("--config", help="Carpeta de configuración de OBS (autodetectada)")
+@click.pass_context
+def exportar(ctx, destino, comprimir, colecciones, perfiles, incluir_claves, sin_media, config):
+    """Exporta perfiles, colecciones de escenas y sus archivos a una carpeta o .zip.
+
+    No necesita OBS abierto. El paquete se importa en Linux, Windows o macOS.
+    """
+    if portable.obs_abierto() and not ctx.obj["json"]:
+        click.echo("ℹ OBS está abierto: se exporta lo último que OBS guardó en disco.", err=True)
+    try:
+        m = portable.exportar(destino, config, list(colecciones) or None, list(perfiles) or None,
+                              incluir_claves, comprimir, sin_media)
+    except RuntimeError as e:
+        raise click.ClickException(str(e))
+    lineas = [f"📦 Exportado en: {m['ruta']}",
+              f"  Colecciones: " + ", ".join(f"{c['nombre']} ({c['escenas']} escenas)"
+                                            for c in m["colecciones"]),
+              f"  Perfiles:    " + ", ".join(f"{p['nombre']} [{p['lienzo']}]" for p in m["perfiles"]),
+              f"  Multimedia:  {m['media']['archivos']} archivo(s), {_tam(m['media']['bytes'])}"]
+    if m["media"]["no_encontrados"]:
+        lineas.append("  ⚠ No encontrados (las fuentes quedarán vacías):")
+        lineas += [f"     - {r}" for r in m["media"]["no_encontrados"]]
+    lineas.append("  🔐 Claves de emisión: " + ("INCLUIDAS — no compartas este paquete"
+                                                if incluir_claves else "no incluidas"))
+    salida(ctx, m, "\n".join(lineas))
+
+
+@cli.command()
+@click.argument("paquete", type=click.Path(exists=True))
+@click.option("--activar", is_flag=True, help="Dejar activos el perfil y la colección importados")
+@click.option("--media", "media_dir", help="Dónde copiar imágenes/vídeos (def.: ~/OBS-media/<paquete>)")
+@click.option("--sobrescribir", is_flag=True,
+              help="Reemplazar perfiles/colecciones con el mismo nombre (guarda copia)")
+@click.option("--config", help="Carpeta de configuración de OBS (autodetectada)")
+@click.option("--forzar", is_flag=True, help="Importar aunque OBS esté abierto")
+@click.option("--sistema", type=click.Choice(["linux", "windows", "macos"]), hidden=True,
+              help="Simular otro sistema destino (pruebas)")
+@click.pass_context
+def importar(ctx, paquete, activar, media_dir, sobrescribir, config, forzar, sistema):
+    """Importa un paquete creado con 'exportar' (carpeta o .zip). Cierra OBS antes."""
+    try:
+        r = portable.importar(paquete, config, media_dir, activar, forzar, sistema, sobrescribir)
+    except RuntimeError as e:
+        raise click.ClickException(str(e))
+    lineas = [f"📥 Importado en {r['config']}  ({r['origen']} → {r['destino']})",
+              "  Colecciones: " + (", ".join(c["nombre"] for c in r["colecciones"]) or "—"),
+              "  Perfiles:    " + (", ".join(p["nombre"] for p in r["perfiles"]) or "—"),
+              f"  Multimedia:  {r['media']}"]
+    if r["avisos"]:
+        lineas.append("  Revisa al abrir OBS:")
+        lineas += [f"   • {a}" for a in r["avisos"]]
+    lineas.append("  ✔ Activados: abre OBS." if r["activado"] else
+                  "  Abre OBS y elígelos en los menús Perfil y Colección de escenas.")
+    salida(ctx, r, "\n".join(lineas))
 
 
 def main():
