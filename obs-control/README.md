@@ -83,6 +83,7 @@ obs-control --json estado
 [`ejemplos/felpil-studio/`](ejemplos/felpil-studio/) monta un perfil y una colección **1920x1080** completos sin tocar tus otras escenas:
 
 - Pantallas animadas en HTML (fuentes de navegador): **Ya empezamos**, **Vuelvo enseguida** y **Terminamos**
+- `intro.html`: intro animada de ~9 s (logo → marca → título), pensada para grabarla como vídeo
 - Escenas: Cámara completa, Solo pantalla, Pantalla + cámara y Lado a lado
 
 ```bash
