@@ -1,83 +1,31 @@
-# obs-control
+# agent-tools
 
-Controla **OBS Studio en directo** desde la terminal: grabar, cambiar de escena, silenciar el micro, crear escenas y fuentes, cambiar la resolución del lienzo… Todo con comandos cortos en español y salida opcional en JSON, pensado también para que lo use un agente de IA (Claude Code, Codex, etc.).
+Herramientas para que un agente de IA (Claude Code, Codex, Cursor…) controle los programas que uso a diario. Cada herramienta vive en su carpeta, con su propio `README.md` y se instala por separado.
 
-Funciona sobre [obs-websocket](https://github.com/obsproject/obs-websocket), que viene incluido en OBS 28 o posterior.
+| Herramienta | Qué controla | Tipo |
+|---|---|---|
+| [obs-control](obs-control/) | OBS Studio en directo: grabar, escenas, audio, fuentes, lienzo | CLI (Python) |
 
-## Instalación
-
-```bash
-pip install git+https://github.com/AndresFelipe077/obs-control.git
-# o, desde una copia local:
-pip install -e .
-```
-
-## Activar el servidor WebSocket en OBS
-
-En OBS ve a **Herramientas → Ajustes del servidor WebSocket**, marca **Activar** y deja la autenticación activada.
-
-`obs-control` lee el puerto y la contraseña de la configuración de OBS (`~/.config/obs-studio/plugin_config/obs-websocket/config.json`), así que en el mismo equipo no tienes que configurar nada más. Para conectarte a otro equipo usa `OBS_HOST`, `OBS_PORT` y `OBS_PASSWORD`.
-
-## Uso
+## Instalar una herramienta
 
 ```bash
-obs-control estado                       # escena, grabación, directo, cámara virtual
-obs-control grabar iniciar|parar|pausar|reanudar
-obs-control directo iniciar|parar
-obs-control escenas                      # lista (★ = activa)
-obs-control escena "pantalla"            # vale el nombre a medias
-obs-control audios
-obs-control silenciar Mic si|no|alternar
-obs-control volumen Mic -10              # en dB
-obs-control captura [--escena X] [ruta.png]
-obs-control camara iniciar               # cámara virtual
-obs-control replay guardar
+pip install "git+https://github.com/AndresFelipe077/agent-tools.git#subdirectory=obs-control"
 ```
 
-### Construir escenas
+O, desde una copia local:
 
 ```bash
-obs-control nueva-escena "Pantalla + cámara"
-obs-control crear color Fondo --escena "Pantalla + cámara" --color "#0a0c11" --ajustar estirar
-obs-control crear pantalla Pantalla --escena "Pantalla + cámara"
-obs-control crear camara Cámara --escena "Pantalla + cámara" --ajustar llenar --pos 1400,770 --tam 480,270
-obs-control crear texto Titulo --texto "Hola" --tamano-letra 120 --pos 100,100
-obs-control crear navegador Portada -s is_local_file=true -s local_file='"/ruta/portada.html"'
-obs-control reusar Cámara --escena "Otra escena"   # reutiliza una fuente existente
-obs-control colocar Cámara --ajustar llenar --pos 0,540 --tam 960,540
-obs-control capa Cámara arriba
-obs-control cambiar-texto Titulo "Nuevo texto"
-obs-control quitar Cámara --escena "Otra escena"
+git clone git@github.com:AndresFelipe077/agent-tools.git
+pip install -e agent-tools/obs-control
 ```
 
-Opciones de `--ajustar`: `llenar` (cubre la zona recortando lo que sobra), `encajar` (cabe entera), `estirar` o `ninguno`.
+## Añadir una herramienta nueva
 
-Tipos de `crear`: `pantalla`, `ventana`, `camara`, `mic`, `audio-escritorio`, `imagen`, `video`, `texto`, `color`, `navegador`.
-
-### Perfiles, colecciones y lienzo
-
-```bash
-obs-control perfil "Horizontal" --crear
-obs-control lienzo 1920x1080 --fps 30
-obs-control coleccion "Mis escenas 16:9" --crear
-obs-control colecciones
-```
-
-Con un perfil y una colección por formato (por ejemplo vertical 1080x1920 y horizontal 1920x1080) cambias de uno a otro sin romper las escenas del otro.
-
-## JSON para scripts y agentes
-
-Todos los comandos aceptan `--json` antes del subcomando:
-
-```bash
-obs-control --json estado
-```
-
-## Notas
-
-- En Wayland, la captura de pantalla usa PipeWire: la primera vez OBS te pide elegir la pantalla o ventana.
-- OBS no dibuja una fuente de navegador hasta que su escena se muestra, así que `captura --escena` puede salir vacía para esas escenas.
+1. Crea una carpeta `nombre-herramienta/` con su `README.md` y su `pyproject.toml` (o `package.json`).
+2. Añádela a la tabla de arriba.
+3. Si es un servidor MCP, documenta en su README cómo registrarlo, por ejemplo:
+   `claude mcp add nombre -- comando`.
 
 ## Licencia
 
-MIT
+MIT, salvo que la carpeta de una herramienta diga otra cosa.

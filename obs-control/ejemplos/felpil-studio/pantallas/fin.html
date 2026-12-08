@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Felpil Studio — ¡Gracias por estar!</title>
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+  <div class="luz a"></div><div class="luz b"></div><div class="rejilla"></div>
+  <main class="contenido">
+    <div class="marca"><span class="logo">F</span><span><b>Felpil</b> Studio</span></div>
+    <h1 class="titulo">¡Gracias por estar!</h1>
+    <p class="sub">Nos vemos en el próximo<span class="puntos"><span>.</span><span>.</span><span>.</span></span></p>
+    <div class="barra"><i></i></div>
+  </main>
+  <footer class="pie"><span class="vivo">FELPIL STUDIO</span><span id="hora"></span></footer>
+  <script>
+    const h = document.getElementById("hora");
+    const tic = () => h.textContent = new Date().toLocaleTimeString("es", {hour: "2-digit", minute: "2-digit"});
+    tic(); setInterval(tic, 1000);
+  </script>
+</body></html>
