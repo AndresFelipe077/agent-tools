@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "obs-control"
+version = "0.1.0"
+description = "Controla OBS Studio en directo desde la terminal (o desde un agente de IA) vía obs-websocket"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["click>=8.0", "obsws-python>=1.7"]
+keywords = ["obs", "obs-studio", "obs-websocket", "cli", "streaming", "ai-agent"]
+
+[project.scripts]
+obs-control = "obs_control.cli:main"
+
+[tool.setuptools]
+packages = ["obs_control"]
